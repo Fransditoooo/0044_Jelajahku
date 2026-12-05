@@ -1,0 +1,28 @@
+package com.example.jelajahku.ui.trip
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.jelajahku.data.model.Trip
+
+@Composable
+fun EditTripScreen(trip: Trip, onSave: (Trip) -> Unit, onBack: () -> Unit) {
+    var title by remember { mutableStateOf(trip.title) }
+    var destination by remember { mutableStateOf(trip.destination) }
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Text("Edit trip", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(20.dp))
+        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Judul trip") })
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(destination, { destination = it }, Modifier.fillMaxWidth(), label = { Text("Tujuan") })
+        Spacer(Modifier.height(20.dp))
+        Button({ onSave(trip.copy(title = title, destination = destination)) }, Modifier.fillMaxWidth()) { Text("Simpan perubahan") }
+        TextButton(onBack, Modifier.fillMaxWidth()) { Text("Batal") }
+    }
+}
+
+@Composable
+fun EditTripForm(onSubmit: () -> Unit) { Button(onSubmit) { Text("Simpan") } }
+
