@@ -1,11 +1,14 @@
 package com.example.jelajahku.data.model
 
+import com.google.gson.annotations.SerializedName
+
 data class Booking(
     val id: Int,
-    val destination: String,
-    val date: String,
-    val status: String,
-    val totalPrice: Int = 0,
-    val bookedAt: String? = null
+    @SerializedName("destination_id") val destinationId: Int = 0,
+    val destination: String = "",
+    @SerializedName("booking_date") val date: String = "",
+    val status: String = "",
+    @SerializedName("total_price") val totalPrice: Int = 0,
+    @SerializedName("created_at") val bookedAt: String? = null
 )
 
