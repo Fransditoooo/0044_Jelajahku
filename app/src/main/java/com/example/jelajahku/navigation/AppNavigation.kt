@@ -7,8 +7,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import com.example.jelajahku.data.local.TokenManager
+import com.example.jelajahku.data.repository.AuthRepository
+import com.example.jelajahku.data.repository.RegisterRepository
+import com.example.jelajahku.data.repository.BackendBookingRepository
+import com.example.jelajahku.data.remote.BookingRequest
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.jelajahku.data.model.Destination
@@ -23,14 +30,18 @@ import com.example.jelajahku.ui.destination.DestinationScreen
 import com.example.jelajahku.ui.destination.DetailDestinationScreen
 import com.example.jelajahku.ui.favorite.FavoriteScreen
 import com.example.jelajahku.ui.trip.TripScreen
+import com.example.jelajahku.ui.trip.AddTripScreen
 import com.example.jelajahku.ui.booking.BookingScreen
+import com.example.jelajahku.data.remote.TripRequest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.jelajahku.ui.profile.ProfileScreen
 import com.example.jelajahku.ui.admin.AdminDashboardScreen
+import com.example.jelajahku.viewmodel.TripViewModel
+import androidx.compose.runtime.collectAsState
 
-private enum class Route { HOME, EXPLORE, FAVORITES, PROFILE, DETAIL, TRIPS, BOOKINGS, LOGIN, REGISTER, ADMIN_LOGIN, ADMIN, ADD_DESTINATION }
+private enum class Route { HOME, EXPLORE, FAVORITES, PROFILE, DETAIL, TRIPS, ADD_TRIP, BOOKINGS, LOGIN, REGISTER, ADMIN_LOGIN, ADMIN, ADD_DESTINATION }
 private val destinations = listOf(
     Destination(1, "Pantai Kelingking", "Nusa Penida", "Pantai", "Tebing ikonik dengan pemandangan laut.", 250000),
     Destination(2, "Gunung Bromo", "Probolinggo", "Gunung", "Nikmati matahari terbit yang menakjubkan.", 35000),
@@ -52,12 +63,31 @@ private val destinations = listOf(
 
 @Composable
 fun AppNavigation() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val authRepository = remember { AuthRepository(TokenManager(context)) }
+    val registerRepository = remember { RegisterRepository() }
+    val bookingRepository = remember { BackendBookingRepository() }
+    val tripViewModel = remember { TripViewModel() }
+    val trips by tripViewModel.trips.collectAsState()
+    var authMessage by remember { mutableStateOf("") }
+    var bookingMessage by remember { mutableStateOf("") }
+    var bookingsLoaded by remember { mutableStateOf(false) }
     var route by remember { mutableStateOf(Route.HOME) }
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(destinations.first()) }
     var userBookings by remember { mutableStateOf(emptyList<Booking>()) }
     var adminBookings by remember { mutableStateOf(emptyList<Booking>()) }
+
+    LaunchedEffect(route) {
+        if ((route == Route.FAVORITES || route == Route.BOOKINGS) && !bookingsLoaded && authRepository.isLoggedIn()) {
+            runCatching { bookingRepository.getAll() }
+                .onSuccess { userBookings = it; bookingsLoaded = true }
+                .onFailure { bookingMessage = it.message ?: "Gagal memuat booking" }
+        }
+    }
+
     val bottomRoutes = setOf(Route.HOME, Route.EXPLORE, Route.FAVORITES, Route.PROFILE)
     Scaffold(bottomBar = { if (route in bottomRoutes) NavigationBar { listOf(Route.HOME to "Beranda", Route.EXPLORE to "Jelajah", Route.FAVORITES to "Booking", Route.PROFILE to "Profil").forEach { (target, label) -> NavigationBarItem(route == target, { route = target }, icon = { Icon(if (target == Route.HOME) Icons.Default.Home else if (target == Route.EXPLORE) Icons.Default.TravelExplore else if (target == Route.FAVORITES) Icons.Default.FavoriteBorder else Icons.Default.Person, label) }, label = { Text(label) }) } } }) { padding ->
         when (route) {
@@ -79,42 +109,95 @@ fun AppNavigation() {
             Route.FAVORITES -> BookingScreen(
                 bookings = userBookings,
                 onBookingClick = { booking -> selected = destinations.firstOrNull { destination -> destination.name == booking.destination } ?: selected; route = Route.DETAIL },
-                onDelete = { booking -> userBookings = userBookings.filterNot { it.id == booking.id } },
+                onDelete = { booking ->
+                    scope.launch {
+                        runCatching { bookingRepository.delete(booking.id) }
+                            .onSuccess { if (it) userBookings = userBookings.filterNot { item -> item.id == booking.id } }
+                            .onFailure { bookingMessage = it.message ?: "Gagal menghapus booking" }
+                    }
+                },
                 onConfirm = { booking ->
-                    val bookedAt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date())
-                    val confirmed = booking.copy(status = "Menunggu persetujuan admin", bookedAt = bookedAt)
-                    userBookings = userBookings.map { if (it.id == booking.id) confirmed else it }
-                    adminBookings = (adminBookings + confirmed).distinctBy { it.id }
+                    scope.launch {
+                        runCatching { bookingRepository.update(booking.id, BookingRequest(booking.destinationId, booking.date, "Pending", booking.totalPrice)) }
+                            .onSuccess { updated -> if (updated != null) userBookings = userBookings.map { if (it.id == booking.id) updated else it } }
+                            .onFailure { bookingMessage = it.message ?: "Gagal mengirim booking" }
+                    }
                 }
             )
             Route.PROFILE -> ProfileScreen({ route = Route.TRIPS }, { route = Route.BOOKINGS }, { route = Route.LOGIN }, { route = Route.ADMIN_LOGIN })
             Route.ADMIN_LOGIN -> AdminLoginScreen(onLoginSuccess = { route = Route.ADMIN }, onBack = { route = Route.PROFILE })
             Route.DETAIL -> DetailScreen(selected, { route = Route.EXPLORE }, {
-                if (userBookings.none { it.destination == selected.name }) {
-                    userBookings = userBookings + Booking(
-                        id = (userBookings.maxOfOrNull { it.id } ?: 0) + 1,
-                        destination = selected.name,
-                        date = "Pilih tanggal",
-                        status = "Draft",
-                        totalPrice = selected.price
-                    )
+                if (authRepository.isLoggedIn()) {
+                    scope.launch {
+                        runCatching { bookingRepository.create(BookingRequest(selected.id, status = "Draft", totalPrice = selected.price)) }
+                            .onSuccess { created -> if (created != null) userBookings = listOf(created) + userBookings }
+                            .onFailure { bookingMessage = it.message ?: "Gagal membuat booking" }
+                    }
+                    route = Route.FAVORITES
+                } else {
+                    bookingMessage = "Silakan login sebelum membuat booking"
+                    route = Route.LOGIN
                 }
-                route = Route.FAVORITES
             })
-            Route.TRIPS -> SimpleScreen("Trip saya", "Liburan Semarang", "Kota Lama • 12–14 Juni 2026", { route = Route.HOME })
+            Route.TRIPS -> {
+                LaunchedEffect(Unit) { if (authRepository.isLoggedIn()) tripViewModel.load() }
+                TripScreen(
+                    trips = trips,
+                    onAddTrip = { route = Route.ADD_TRIP },
+                    onTripClick = { }
+                )
+            }
+            Route.ADD_TRIP -> AddTripScreen(
+                onSave = { title, destination ->
+                    scope.launch {
+                        runCatching { tripViewModel.create(TripRequest(title, notes = destination)) }
+                        route = Route.TRIPS
+                    }
+                },
+                onBack = { route = Route.TRIPS }
+            )
             Route.BOOKINGS -> BookingScreen(
                 bookings = userBookings,
                 onBookingClick = { booking -> selected = destinations.firstOrNull { destination -> destination.name == booking.destination } ?: selected; route = Route.DETAIL },
-                onDelete = { booking -> userBookings = userBookings.filterNot { it.id == booking.id } },
+                onDelete = { booking ->
+                    scope.launch {
+                        runCatching { bookingRepository.delete(booking.id) }
+                            .onSuccess { if (it) userBookings = userBookings.filterNot { item -> item.id == booking.id } }
+                            .onFailure { bookingMessage = it.message ?: "Gagal menghapus booking" }
+                    }
+                },
                 onConfirm = { booking ->
-                    val bookedAt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date())
-                    val confirmed = booking.copy(status = "Menunggu persetujuan admin", bookedAt = bookedAt)
-                    userBookings = userBookings.map { if (it.id == booking.id) confirmed else it }
-                    adminBookings = (adminBookings + confirmed).distinctBy { it.id }
+                    scope.launch {
+                        runCatching { bookingRepository.update(booking.id, BookingRequest(booking.destinationId, booking.date, "Pending", booking.totalPrice)) }
+                            .onSuccess { updated -> if (updated != null) userBookings = userBookings.map { if (it.id == booking.id) updated else it } }
+                            .onFailure { bookingMessage = it.message ?: "Gagal mengirim booking" }
+                    }
                 }
             )
-            Route.LOGIN -> AuthScreen("Masuk ke JelajahKu", "Masuk", { route = Route.HOME }, { route = Route.REGISTER })
-            Route.REGISTER -> AuthScreen("Buat akun baru", "Daftar", { route = Route.LOGIN }, { route = Route.LOGIN })
+            Route.LOGIN -> Column {
+                LoginScreen(
+                onLogin = { email, password ->
+                    scope.launch {
+                        val result = authRepository.login(email, password)
+                        authMessage = result.message
+                        if (result.success) route = Route.HOME
+                    }
+                },
+                onRegister = { route = Route.REGISTER },
+                message = authMessage
+                )
+            }
+            Route.REGISTER -> RegisterScreen(
+                onRegister = { name, email, password ->
+                    scope.launch {
+                        val result = registerRepository.register(name, email, password)
+                        authMessage = result.message
+                        if (result.success) route = Route.LOGIN
+                    }
+                },
+                onLogin = { route = Route.LOGIN },
+                message = authMessage
+            )
             Route.ADMIN -> AdminDashboardScreen(
                 bookings = adminBookings,
                 destinationCount = destinations.size,
