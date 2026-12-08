@@ -10,12 +10,16 @@ data class AuthResponse(val success: Boolean = false, val user: User? = null, va
 data class BookingRequest(val destinationId: Int, val bookingDate: String? = null, val status: String = "Draft", val totalPrice: Int = 0)
 data class TripRequest(val name: String, val startDate: String? = null, val endDate: String? = null, val notes: String? = null)
 data class FavoriteRequest(val destinationId: Int, val note: String? = null)
+data class DestinationRequest(val name: String, val city: String, val category: String, val description: String = "", val price: Int = 0)
 
 interface BackendApi {
     @POST("api/auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
     @POST("api/auth/login") suspend fun login(@Body body: AuthRequest): AuthResponse
     @POST("api/auth/refresh") suspend fun refresh(@Body body: Map<String, String>): AuthResponse
     @GET("api/destinations") suspend fun getDestinations(@Query("q") query: String = ""): ApiEnvelope<List<Destination>>
+    @POST("api/destinations") suspend fun createDestination(@Body body: DestinationRequest): ApiEnvelope<Destination>
+    @PUT("api/destinations/{id}") suspend fun updateDestination(@Path("id") id: Int, @Body body: DestinationRequest): ApiEnvelope<Destination>
+    @DELETE("api/destinations/{id}") suspend fun deleteDestination(@Path("id") id: Int): ApiEnvelope<Any>
     @GET("api/bookings") suspend fun getBookings(): ApiEnvelope<List<Booking>>
     @POST("api/bookings") suspend fun createBooking(@Body body: BookingRequest): ApiEnvelope<Booking>
     @PUT("api/bookings/{id}") suspend fun updateBooking(@Path("id") id: Int, @Body body: BookingRequest): ApiEnvelope<Booking>
