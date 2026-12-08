@@ -6,7 +6,7 @@ import com.example.jelajahku.data.remote.BackendApi
 import com.example.jelajahku.data.remote.RegisterRequest
 import com.example.jelajahku.data.remote.RetrofitClient
 
-data class AuthResult(val success: Boolean, val message: String, val accessToken: String? = null)
+data class AuthResult(val success: Boolean, val message: String, val accessToken: String? = null, val role: String? = null)
 
 class AuthRepository(
     private val tokenManager: TokenManager,
@@ -17,7 +17,7 @@ class AuthRepository(
         if (response.success && response.accessToken != null) {
             tokenManager.saveTokens(response.accessToken, response.refreshToken.orEmpty())
             com.example.jelajahku.data.remote.SessionTokenStore.accessToken = response.accessToken
-            AuthResult(true, "Login berhasil", response.accessToken)
+            AuthResult(true, "Login berhasil", response.accessToken, response.user?.role)
         } else AuthResult(false, response.message ?: "Login gagal")
     } catch (error: Exception) {
         AuthResult(false, error.message ?: "Backend tidak dapat dihubungi")
