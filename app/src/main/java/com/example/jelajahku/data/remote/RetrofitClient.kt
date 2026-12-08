@@ -14,15 +14,32 @@ private class BearerTokenInterceptor : Interceptor {
         val request = chain.request().newBuilder().apply {
             SessionTokenStore.accessToken?.takeIf { it.isNotBlank() }?.let { token -> addHeader("Authorization", "Bearer $token") }
         }.build()
-        return chain.proceed(request)
+        android.util.Log.d("JelajahKuNet", "-> ${request.method()} ${request.url()}")
+        return try {
+            chain.proceed(request).also { android.util.Log.d("JelajahKuNet", "<- ${it.code()} ${request.url()}") }
+        } catch (error: Exception) {
+            android.util.Log.e("JelajahKuNet", "!! ${error.javaClass.simpleName}: ${error.message} (${request.url()})")
+            throw error
+        }
     }
 }
 
 object RetrofitClient {
+    /** 10.0.2.2 adalah alias localhost host dari Android emulator. */
     const val BASE_URL = "http://10.0.2.2:3000/"
-    private val httpClient = OkHttpClient.Builder().addInterceptor(BearerTokenInterceptor()).build()
-    val backend: BackendApi by lazy { Retrofit.Builder().baseUrl(BASE_URL).client(httpClient).addConverterFactory(GsonConverterFactory.create()).build().create(BackendApi::class.java) }
-    val api: ApiService = DemoApiService()
+    private val httpClient = OkHttpClient.Builder()
+        .addInterceptor(BearerTokenInterceptor())
+        // Hash bcrypt di backend bisa butuh beberapa detik, jadi timeout dibuat longgar.
+        .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(40, java.util.concurrent.TimeUnit.SECONDS)
+        .writeTimeout(40, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
+    val backend: BackendApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(httpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(BackendApi::class.java)
+    }
 }
-
-fun apiService(): ApiService = RetrofitClient.api
