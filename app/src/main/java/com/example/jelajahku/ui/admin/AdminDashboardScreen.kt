@@ -8,6 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.jelajahku.data.model.Booking
+import com.example.jelajahku.ui.components.bookingStatusLabel
+import com.example.jelajahku.ui.components.isBookingApproved
+import com.example.jelajahku.ui.components.isBookingRejected
+import com.example.jelajahku.ui.components.toDisplayDate
 
 @Composable
 fun AdminDashboardScreen(
@@ -68,15 +72,15 @@ private fun BookingAdminCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(booking.destination, style = MaterialTheme.typography.titleMedium)
-            Text("Tanggal: ${booking.date}")
-            Text("Status: ${booking.status}")
+            Text("Tanggal: ${booking.date.toDisplayDate()}")
+            Text("Status: ${bookingStatusLabel(booking.status)}")
             Text("Total: Rp${booking.totalPrice}")
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onApprove, enabled = booking.status != "Disetujui") {
+                Button(onClick = onApprove, enabled = !isBookingApproved(booking.status)) {
                     Text("Setujui")
                 }
-                OutlinedButton(onClick = onReject, enabled = booking.status != "Ditolak") {
+                OutlinedButton(onClick = onReject, enabled = !isBookingRejected(booking.status)) {
                     Text("Tolak")
                 }
             }

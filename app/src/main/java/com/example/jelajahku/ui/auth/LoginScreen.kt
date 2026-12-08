@@ -16,7 +16,7 @@ fun isDemoAdmin(email: String, password: String): Boolean =
     email.trim().equals(DEMO_ADMIN_EMAIL, ignoreCase = true) && password == DEMO_ADMIN_PASSWORD
 
 @Composable
-fun AdminLoginScreen(onLoginSuccess: () -> Unit, onBack: () -> Unit) {
+fun AdminLoginScreen(onLogin: (String, String) -> Unit, onBack: () -> Unit, message: String = "") {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -40,7 +40,7 @@ fun AdminLoginScreen(onLoginSuccess: () -> Unit, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(20.dp))
         Button(
-            onClick = { if (isDemoAdmin(email, password)) onLoginSuccess() else error = "Email atau password admin salah" },
+            onClick = { onLogin(email.trim(), password) },
             modifier = Modifier.fillMaxWidth(),
             enabled = email.isNotBlank() && password.isNotBlank()
         ) { Text("Masuk sebagai Admin") }

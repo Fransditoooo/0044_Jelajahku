@@ -8,7 +8,11 @@ import androidx.compose.ui.unit.dp
 import com.example.jelajahku.data.model.Destination
 
 @Composable
-fun FavoriteScreen(favorites: List<Destination>, onDestinationClick: (Destination) -> Unit) {
+fun FavoriteScreen(
+    favorites: List<Destination>,
+    onDestinationClick: (Destination) -> Unit,
+    onRemove: (Destination) -> Unit = {}
+) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Text("Favorit saya", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(16.dp))
