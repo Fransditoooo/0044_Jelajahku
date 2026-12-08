@@ -1,5 +1,7 @@
 package com.example.jelajahku.data.model
 
+import com.google.gson.annotations.SerializedName
+
 data class Destination(
     val id: Int,
     val name: String,
@@ -7,6 +9,6 @@ data class Destination(
     val category: String,
     val description: String,
     val price: Int,
-    val imageUrl: String? = null
+    @SerializedName("image_url") val imageUrl: String? = null
 )
 
