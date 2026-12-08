@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.jelajahku.navigation.AppNavigation
+import com.example.jelajahku.ui.components.LocalNetworkPermissionGate
 import com.example.jelajahku.ui.theme.JelajahKuTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +20,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavigation()
+                    LocalNetworkPermissionGate {
+                        AppNavigation()
+                    }
                 }
             }
         }
