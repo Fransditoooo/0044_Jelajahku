@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Berkas build Kotlin dan konfigurasi IDE
+.kotlin/
+/.idea/
