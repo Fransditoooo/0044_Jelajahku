@@ -20,6 +20,9 @@ fun AdminDashboardScreen(
     onApproveBooking: (Booking) -> Unit,
     onRejectBooking: (Booking) -> Unit,
     onAddDestination: () -> Unit,
+    onManageDestinations: () -> Unit = {},
+    onManageBookings: () -> Unit = {},
+    onManageUsers: () -> Unit = {},
     onBack: () -> Unit
 ) {
     LazyColumn(
@@ -40,6 +43,15 @@ fun AdminDashboardScreen(
             Button(onClick = onAddDestination, modifier = Modifier.fillMaxWidth()) {
                 Text("+ Tambah Destinasi")
             }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onManageDestinations, Modifier.weight(1f)) { Text("Kelola destinasi") }
+                OutlinedButton(onManageBookings, Modifier.weight(1f)) { Text("Kelola booking") }
+            }
+        }
+        item {
+            OutlinedButton(onManageUsers, Modifier.fillMaxWidth()) { Text("Kelola pengguna") }
         }
         item {
             Text("Pesanan user", style = MaterialTheme.typography.titleLarge)
