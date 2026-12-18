@@ -11,7 +11,13 @@ import com.example.jelajahku.data.model.Trip
 import com.example.jelajahku.ui.components.tripDateRange
 
 @Composable
-fun TripScreen(trips: List<Trip>, onAddTrip: () -> Unit, onTripClick: (Trip) -> Unit, onBack: () -> Unit = {}) {
+fun TripScreen(
+    trips: List<Trip>,
+    onAddTrip: () -> Unit,
+    onTripClick: (Trip) -> Unit,
+    onDelete: (Trip) -> Unit = {},
+    onBack: () -> Unit = {}
+) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") }
@@ -22,7 +28,11 @@ fun TripScreen(trips: List<Trip>, onAddTrip: () -> Unit, onTripClick: (Trip) -> 
         if (trips.isEmpty()) Text("Belum ada trip. Tekan Tambah untuk membuat rencana perjalanan.")
         trips.forEach { trip ->
             Card(onClick = { onTripClick(trip) }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                ListItem(headlineContent = { Text(trip.title) }, supportingContent = { Text("${trip.destination}\n${tripDateRange(trip.startDate, trip.endDate)}") })
+                ListItem(
+                    headlineContent = { Text(trip.title) },
+                    supportingContent = { Text("${trip.destination}\n${tripDateRange(trip.startDate, trip.endDate)}") },
+                    trailingContent = { TextButton({ onDelete(trip) }) { Text("Hapus") } }
+                )
             }
         }
     }
