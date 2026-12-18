@@ -78,3 +78,11 @@ class BackendFavoriteRepository(private val api: BackendApi = RetrofitClient.bac
     suspend fun delete(destinationId: Int): Boolean =
         apiCall { api.deleteFavorite(destinationId) }.requireSuccess("Gagal menghapus favorit")
 }
+
+class BackendUserRepository(private val api: BackendApi = RetrofitClient.backend) {
+    suspend fun getAll(): List<User> =
+        apiCall { api.getUsers() }.let { envelope ->
+            if (!envelope.success) throw ApiException(envelope.message ?: "Gagal memuat pengguna")
+            envelope.data.orEmpty()
+        }
+}
