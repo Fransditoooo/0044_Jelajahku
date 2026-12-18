@@ -14,11 +14,13 @@ private class BearerTokenInterceptor : Interceptor {
         val request = chain.request().newBuilder().apply {
             SessionTokenStore.accessToken?.takeIf { it.isNotBlank() }?.let { token -> addHeader("Authorization", "Bearer $token") }
         }.build()
-        android.util.Log.d("JelajahKuNet", "-> ${request.method()} ${request.url()}")
+        android.util.Log.d("JelajahKuNet", "-> ${request.method} ${request.url}")
         return try {
-            chain.proceed(request).also { android.util.Log.d("JelajahKuNet", "<- ${it.code()} ${request.url()}") }
+            val response = chain.proceed(request)
+            android.util.Log.d("JelajahKuNet", "<- ${response.code} ${request.url}")
+            response
         } catch (error: Exception) {
-            android.util.Log.e("JelajahKuNet", "!! ${error.javaClass.simpleName}: ${error.message} (${request.url()})")
+            android.util.Log.e("JelajahKuNet", "!! ${error.javaClass.simpleName}: ${error.message} (${request.url})")
             throw error
         }
     }
@@ -38,6 +40,21 @@ object RetrofitClient {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(httpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(BackendApi::class.java)
+    }
+
+    /** Klien tanpa header Authorization, dipakai untuk meminta accessToken baru. */
+    private val refreshClient = OkHttpClient.Builder()
+        .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(40, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
+
+    val publicApi: BackendApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(refreshClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(BackendApi::class.java)
