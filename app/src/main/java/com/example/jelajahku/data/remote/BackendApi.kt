@@ -16,7 +16,12 @@ interface BackendApi {
     @POST("api/auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
     @POST("api/auth/login") suspend fun login(@Body body: AuthRequest): AuthResponse
     @POST("api/auth/refresh") suspend fun refresh(@Body body: Map<String, String>): AuthResponse
+    @GET("api/auth/me") suspend fun me(): ApiEnvelope<User>
+
+    @GET("api/users") suspend fun getUsers(): ApiEnvelope<List<User>>
+
     @GET("api/destinations") suspend fun getDestinations(@Query("q") query: String = ""): ApiEnvelope<List<Destination>>
+    @GET("api/destinations/{id}") suspend fun getDestination(@Path("id") id: Int): ApiEnvelope<Destination>
     @POST("api/destinations") suspend fun createDestination(@Body body: DestinationRequest): ApiEnvelope<Destination>
     @PUT("api/destinations/{id}") suspend fun updateDestination(@Path("id") id: Int, @Body body: DestinationRequest): ApiEnvelope<Destination>
     @DELETE("api/destinations/{id}") suspend fun deleteDestination(@Path("id") id: Int): ApiEnvelope<Any>
