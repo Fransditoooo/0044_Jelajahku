@@ -6,11 +6,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.jelajahku.data.model.Booking
+import com.example.jelajahku.ui.components.DateField
 import com.example.jelajahku.ui.components.bookingStatusLabel
 import com.example.jelajahku.ui.components.isBookingApproved
 import com.example.jelajahku.ui.components.isBookingDraft
@@ -24,8 +25,12 @@ fun BookingScreen(
     onBookingClick: (Booking) -> Unit,
     onDelete: (Booking) -> Unit,
     onConfirm: (Booking) -> Unit,
+    onDateChange: (Booking, String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {}
 ) {
+    // Booking yang sedang diubah tanggal perjalanannya.
+    var editing by remember { mutableStateOf<Booking?>(null) }
+
     LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -56,7 +61,8 @@ fun BookingScreen(
                     booking.bookedAt?.let { Text("Dipesan pada: ${it.toDisplayDateTime()}") }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton({ onBookingClick(booking) }, enabled = isBookingDraft(booking.status)) { Text("Edit") }
+                        OutlinedButton({ editing = booking }, enabled = isBookingDraft(booking.status)) { Text("Atur tanggal") }
+                        OutlinedButton({ onBookingClick(booking) }) { Text("Detail") }
                         OutlinedButton({ onDelete(booking) }, enabled = isBookingDraft(booking.status)) { Text("Hapus") }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -64,6 +70,28 @@ fun BookingScreen(
                 }
             }
         }
+    }
+
+    editing?.let { booking ->
+        var date by remember(booking.id) { mutableStateOf(booking.date?.takeIf { it.isNotBlank() }) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Tanggal perjalanan") },
+            text = {
+                Column {
+                    Text(booking.destination)
+                    Spacer(Modifier.height(12.dp))
+                    DateField("Tanggal", date, { date = it })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    date?.let { onDateChange(booking, it) }
+                    editing = null
+                }) { Text("Simpan") }
+            },
+            dismissButton = { TextButton({ editing = null }) { Text("Batal") } }
+        )
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.jelajahku.data.model.Booking
+import com.example.jelajahku.ui.components.toDisplayDate
 
 @Composable
 fun DetailBookingScreen(booking: Booking, onBack: () -> Unit) {
@@ -16,7 +17,7 @@ fun DetailBookingScreen(booking: Booking, onBack: () -> Unit) {
         Text("Detail booking", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(20.dp))
         Text(booking.destination, style = MaterialTheme.typography.titleLarge)
-        Text("Tanggal: ${booking.date}")
+        Text("Tanggal: ${booking.date.toDisplayDate()}")
         Text("Status: ${booking.status}")
         Text("Total: Rp${booking.totalPrice}")
     }
