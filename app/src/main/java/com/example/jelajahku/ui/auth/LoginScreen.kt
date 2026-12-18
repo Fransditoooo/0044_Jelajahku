@@ -9,11 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 
-private const val DEMO_ADMIN_EMAIL = "admin@jelajahku.com"
-private const val DEMO_ADMIN_PASSWORD = "admin123"
-
-fun isDemoAdmin(email: String, password: String): Boolean =
-    email.trim().equals(DEMO_ADMIN_EMAIL, ignoreCase = true) && password == DEMO_ADMIN_PASSWORD
+private const val ADMIN_EMAIL_HINT = "admin@jelajahku.com"
 
 @Composable
 fun AdminLoginScreen(onLogin: (String, String) -> Unit, onBack: () -> Unit, message: String = "") {
@@ -46,11 +42,11 @@ fun AdminLoginScreen(onLogin: (String, String) -> Unit, onBack: () -> Unit, mess
         ) { Text("Masuk sebagai Admin") }
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Kembali") }
         Spacer(Modifier.height(12.dp))
-        Text("Demo: admin@jelajahku.com / admin123", style = MaterialTheme.typography.labelSmall)
+        Text("Akun admin terdaftar: $ADMIN_EMAIL_HINT", style = MaterialTheme.typography.labelSmall)
     }
 }
 
-const val DEMO_ADMIN_EMAIL_HINT = DEMO_ADMIN_EMAIL
+const val DEMO_ADMIN_EMAIL_HINT = ADMIN_EMAIL_HINT
 
 @Composable
 fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit, message: String = "") {
