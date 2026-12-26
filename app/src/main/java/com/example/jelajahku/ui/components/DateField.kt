@@ -57,6 +57,8 @@ fun DateField(
     )
 
     if (showPicker) {
+        // Judul dan nama bulan pada DatePicker mengikuti bahasa perangkat,
+        // sedangkan tombol konfirmasi memakai bahasa aplikasi.
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
