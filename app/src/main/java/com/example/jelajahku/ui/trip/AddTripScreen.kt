@@ -1,6 +1,8 @@
 package com.example.jelajahku.ui.trip
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,9 +18,14 @@ fun AddTripScreen(
     var destination by remember { mutableStateOf("") }
     var startDate by remember { mutableStateOf<String?>(null) }
     var endDate by remember { mutableStateOf<String?>(null) }
+    // Tanggal dalam format YYYY-MM-DD dapat dibandingkan langsung sebagai teks.
+    val tanggalTerbalik = startDate != null && endDate != null && endDate!! < startDate!!
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Tambah trip", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(20.dp))
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") }
+            Text("Tambah trip", style = MaterialTheme.typography.headlineSmall)
+        }
+        Spacer(Modifier.height(12.dp))
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Judul trip") })
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(destination, { destination = it }, Modifier.fillMaxWidth(), label = { Text("Tujuan") })
@@ -26,11 +33,19 @@ fun AddTripScreen(
         DateField("Tanggal mulai", startDate, { startDate = it })
         Spacer(Modifier.height(12.dp))
         DateField("Tanggal selesai", endDate, { endDate = it })
+        if (tanggalTerbalik) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Tanggal selesai tidak boleh lebih awal dari tanggal mulai",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Spacer(Modifier.height(20.dp))
         Button(
-            { onSave(title, destination, startDate, endDate) },
+            { onSave(title.trim(), destination.trim(), startDate, endDate) },
             Modifier.fillMaxWidth(),
-            enabled = title.isNotBlank() && destination.isNotBlank()
+            enabled = title.isNotBlank() && destination.isNotBlank() && !tanggalTerbalik
         ) { Text("Simpan trip") }
         TextButton(onBack, Modifier.fillMaxWidth()) { Text("Batal") }
     }
