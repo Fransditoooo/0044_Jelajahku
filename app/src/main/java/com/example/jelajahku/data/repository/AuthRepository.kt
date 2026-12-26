@@ -11,7 +11,9 @@ data class AuthResult(
     val message: String,
     val accessToken: String? = null,
     val role: String? = null,
-    val user: com.example.jelajahku.data.model.User? = null
+    val user: com.example.jelajahku.data.model.User? = null,
+    /** True bila kegagalan disebabkan backend tidak dapat dihubungi, bukan token ditolak. */
+    val offline: Boolean = false
 )
 
 class AuthRepository(
@@ -43,22 +45,39 @@ class AuthRepository(
             AuthResult(true, "Profil dimuat", user = user)
         } else AuthResult(false, response.message ?: "Gagal memuat profil")
     } catch (error: Exception) {
-        AuthResult(false, error.message ?: "Gagal memuat profil")
+            AuthResult(false, error.message ?: "Gagal memuat profil", offline = isOffline(error))
+        }
+
+        fun logout() {
+            tokenManager.clear()
+            com.example.jelajahku.data.remote.SessionTokenStore.accessToken = null
+        }
+
+        fun isLoggedIn() = tokenManager.isLoggedIn
+
+        fun currentUser() = tokenManager.user
+
+        /** Kegagalan koneksi tidak boleh menghapus sesi; hanya token ditolak yang membuat pengguna keluar. */
+        private fun isOffline(error: Exception) =
+            error is com.example.jelajahku.data.remote.ApiException &&
+                error.message?.startsWith("Tidak dapat terhubung") == true
     }
 
-    fun logout() {
-        tokenManager.clear()
-        com.example.jelajahku.data.remote.SessionTokenStore.accessToken = null
-    }
-    fun isLoggedIn() = tokenManager.isLoggedIn
-    fun currentUser() = tokenManager.user
-}
-
-class RegisterRepository(private val api: BackendApi = RetrofitClient.backend) {
+/**
+ * Mendaftarkan akun baru. Bila berhasil, sesi langsung disimpan sehingga
+ * pengguna tidak perlu mengetik ulang email dan password untuk masuk.
+ */
+class RegisterRepository(
+    private val tokenManager: TokenManager,
+    private val api: BackendApi = RetrofitClient.backend
+) {
     suspend fun register(name: String, email: String, password: String): AuthResult = try {
         val response = api.register(RegisterRequest(name, email, password))
-        if (response.success) AuthResult(true, "Registrasi berhasil", response.accessToken, user = response.user)
-        else AuthResult(false, response.message ?: "Registrasi gagal")
+        if (response.success && response.accessToken != null) {
+            tokenManager.saveSession(response.accessToken, response.refreshToken.orEmpty(), response.user)
+            com.example.jelajahku.data.remote.SessionTokenStore.accessToken = response.accessToken
+            AuthResult(true, "Registrasi berhasil", response.accessToken, response.user?.role, response.user)
+        } else AuthResult(false, response.message ?: "Registrasi gagal")
     } catch (error: Exception) {
         AuthResult(false, error.message ?: "Backend tidak dapat dihubungi")
     }
