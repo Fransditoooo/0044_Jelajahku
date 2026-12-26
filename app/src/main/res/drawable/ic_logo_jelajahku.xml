@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo JelajahKu: pin lokasi dengan gunung dan matahari di dalamnya. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- siluet pin lokasi -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M54,4C32.5,4 15,21.5 15,43c0,25.5 39,61 39,61s39,-35.5 39,-61C93,21.5 75.5,4 54,4z" />
+
+    <!-- lingkaran dalam -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20a23,23 0 1,1 0,46a23,23 0 1,1 0,-46z" />
+
+    <!-- matahari -->
+    <path
+        android:fillColor="#F57C00"
+        android:pathData="M64,28a4.5,4.5 0 1,1 0,9a4.5,4.5 0 1,1 0,-9z" />
+
+    <!-- gunung belakang -->
+    <path
+        android:fillColor="#26A69A"
+        android:pathData="M52,60L61,44L68,60z" />
+
+    <!-- gunung depan -->
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M40,60L50,41L64,60z" />
+</vector>
