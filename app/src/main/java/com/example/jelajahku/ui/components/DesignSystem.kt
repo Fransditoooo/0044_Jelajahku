@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Terrain
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,19 +32,43 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifi
 @Composable
 fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
+        Text(
+            title,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+        )
+        if (action != null) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(action, style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }
 
 @Composable
 fun CategoryChip(label: String, onClick: () -> Unit = {}) {
+    val icon = when (label.lowercase()) {
+        "pantai" -> Icons.Outlined.Waves
+        "gunung" -> Icons.Outlined.Terrain
+        "budaya" -> Icons.Outlined.AccountBalance
+        "kuliner" -> Icons.Outlined.Restaurant
+        else -> Icons.Outlined.Category
+    }
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         shape = RoundedCornerShape(50)
     ) {
-        Text(label, Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
