@@ -32,7 +32,7 @@ fun ManageDestinationScreen(
                 Card(Modifier.fillMaxWidth()) {
                     ListItem(
                         headlineContent = { Text(destination.name) },
-                        supportingContent = { Text("${destination.city} • ${destination.category} • Rp${destination.price}") },
+                        supportingContent = { Text("${destination.city} • ${destination.category} • ${com.example.jelajahku.ui.components.formatRupiah(destination.price)}") },
                         trailingContent = {
                             Row {
                                 TextButton({ onEdit(destination) }) { Text("Edit") }

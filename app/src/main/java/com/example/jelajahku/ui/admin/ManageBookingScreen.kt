@@ -30,7 +30,7 @@ fun ManageBookingScreen(
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 ListItem(
                     headlineContent = { Text(booking.destination) },
-                    supportingContent = { Text("${booking.date.toDisplayDate()} • ${bookingStatusLabel(booking.status)} • Rp${booking.totalPrice}") },
+                    supportingContent = { Text("${booking.date.toDisplayDate()} • ${bookingStatusLabel(booking.status)} • ${com.example.jelajahku.ui.components.formatRupiah(booking.totalPrice)}") },
                     trailingContent = {
                         Row {
                             TextButton({ onStatusChange(booking, "Approved") }, enabled = !isBookingApproved(booking.status)) { Text("Setujui") }

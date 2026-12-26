@@ -86,7 +86,7 @@ private fun BookingAdminCard(
             Text(booking.destination, style = MaterialTheme.typography.titleMedium)
             Text("Tanggal: ${booking.date.toDisplayDate()}")
             Text("Status: ${bookingStatusLabel(booking.status)}")
-            Text("Total: Rp${booking.totalPrice}")
+            Text("Total: ${com.example.jelajahku.ui.components.formatRupiah(booking.totalPrice)}")
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onApprove, enabled = !isBookingApproved(booking.status)) {
