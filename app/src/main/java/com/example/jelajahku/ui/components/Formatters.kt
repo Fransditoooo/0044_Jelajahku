@@ -39,3 +39,9 @@ fun isBookingApproved(status: String): Boolean = status.equals("Approved", true)
 fun isBookingRejected(status: String): Boolean = status.equals("Rejected", true) || status.equals("Ditolak", true)
 
 fun isBookingDraft(status: String): Boolean = status.equals("Draft", true)
+
+/** Mengubah angka menjadi format rupiah, mis. 250000 menjadi "Rp250.000". */
+fun formatRupiah(value: Number?): String {
+    val angka = value?.toLong() ?: 0L
+    return "Rp" + String.format(Locale("id", "ID"), "%,d", angka)
+}
