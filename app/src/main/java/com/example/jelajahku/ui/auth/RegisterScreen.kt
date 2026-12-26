@@ -1,41 +1,69 @@
 package com.example.jelajahku.ui.auth
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 
+/** Layar pendaftaran akun baru; setelah berhasil pengguna langsung masuk. */
 @Composable
 fun RegisterScreen(onRegister: (String, String, String) -> Unit, onLogin: () -> Unit, message: String = "") {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text("Buat akun JelajahKu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Nama lengkap") }, singleLine = true)
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true)
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(password, { password = it; error = "" }, Modifier.fillMaxWidth(), label = { Text("Password minimal 8 karakter") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-        if (error.isNotBlank() || message.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(if (error.isNotBlank()) error else message, color = MaterialTheme.colorScheme.error)
+    val pesan = if (error.isNotBlank()) error else message
+
+    AuthBackdrop(
+        title = "Buat akun baru",
+        subtitle = "Lengkapi data berikut dan mulai jelajahi destinasi Nusantara."
+    ) {
+        AuthTextField(
+            value = name,
+            onValueChange = { name = it; error = "" },
+            label = "Nama lengkap",
+            icon = Icons.Outlined.Person,
+            imeAction = ImeAction.Next,
+            isError = pesan.isNotBlank()
+        )
+        Spacer(Modifier.height(14.dp))
+        AuthTextField(
+            value = email,
+            onValueChange = { email = it; error = "" },
+            label = "Email",
+            icon = Icons.Outlined.Email,
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            isError = pesan.isNotBlank()
+        )
+        Spacer(Modifier.height(14.dp))
+        AuthPasswordField(
+            value = password,
+            onValueChange = { password = it; error = "" },
+            label = "Password",
+            isError = pesan.isNotBlank(),
+            imeAction = ImeAction.Done,
+            supportingText = "Minimal 8 karakter"
+        )
+        if (pesan.isNotBlank()) {
+            Spacer(Modifier.height(14.dp))
+            AuthErrorBanner(pesan)
         }
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = {
-                if (password.length < 8) error = "Password harus minimal 8 karakter"
-                else onRegister(name.trim(), email.trim(), password)
-            },
-            Modifier.fillMaxWidth(),
+        Spacer(Modifier.height(24.dp))
+        AuthPrimaryButton(
+            text = "Daftar",
             enabled = name.isNotBlank() && email.isNotBlank() && password.isNotBlank()
-        ) { Text("Daftar") }
-        TextButton(onClick = onLogin, Modifier.fillMaxWidth()) { Text("Sudah punya akun? Masuk") }
+        ) {
+            if (password.length < 8) error = "Password harus minimal 8 karakter"
+            else onRegister(name.trim(), email.trim(), password)
+        }
+        Spacer(Modifier.height(10.dp))
+        AuthSwitchLink("Sudah punya akun?", "Masuk di sini", onLogin)
+        Spacer(Modifier.height(8.dp))
     }
 }
-
