@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.JelajahKu" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.JelajahKu" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Status bar transparan dengan ikon gelap agar terbaca di atas latar terang.
+             Layar autentikasi menggantinya menjadi ikon terang karena memakai gradien. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>
