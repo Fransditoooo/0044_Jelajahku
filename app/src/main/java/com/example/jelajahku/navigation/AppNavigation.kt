@@ -67,7 +67,7 @@ fun AppNavigation() {
     // AuthRepository memasang SessionRefresher sehingga token kedaluwarsa
     // diperbarui otomatis tanpa mengeluarkan pengguna dari aplikasi.
     val authRepository = remember { AuthRepository(tokenManager) }
-    val registerRepository = remember { RegisterRepository() }
+    val registerRepository = remember { RegisterRepository(tokenManager) }
     val bookingRepository = remember { BackendBookingRepository() }
     val destinationRepository = remember { BackendDestinationRepository() }
     val tripRepository = remember { BackendTripRepository() }
@@ -140,12 +140,20 @@ fun AppNavigation() {
         SessionTokenStore.accessToken = tokenManager.accessToken
         if (isLoggedIn) {
             val result = authRepository.me()
-            if (result.success) currentUser = result.user else {
-                // Token tidak dapat diperbarui lagi; paksa login ulang.
-                authRepository.logout()
-                isLoggedIn = false
-                currentUser = null
-                authMessage = result.message
+            when {
+                result.success -> currentUser = result.user
+                // Backend sedang tidak dapat dihubungi: sesi tetap dipakai agar
+                // pengguna tidak perlu login ulang hanya karena jaringan lambat.
+                result.offline -> {
+                    currentUser = authRepository.currentUser()
+                    showMessage("Mode luring: ${result.message}")
+                }
+                else -> {
+                    authRepository.logout()
+                    isLoggedIn = false
+                    currentUser = null
+                    authMessage = result.message
+                }
             }
         }
         loadDestinations()
@@ -197,24 +205,46 @@ fun AppNavigation() {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (route in bottomRoutes) {
-                NavigationBar {
-                    bottomItems.forEach { (target, labelAndIcon) ->
-                        NavigationBarItem(
-                            selected = route == target,
-                            onClick = { route = target },
-                            icon = { Icon(labelAndIcon.second, contentDescription = labelAndIcon.first) },
-                            label = { Text(labelAndIcon.first) }
-                        )
+                Column {
+                    HorizontalDivider(
+                        thickness = 0.6.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        bottomItems.forEach { (target, labelAndIcon) ->
+                            NavigationBarItem(
+                                selected = route == target,
+                                onClick = { route = target },
+                                icon = { Icon(labelAndIcon.second, contentDescription = labelAndIcon.first) },
+                                label = { Text(labelAndIcon.first) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
                     }
                 }
             }
         }
     ) { padding ->
-        // Seluruh layar diberi inset dari Scaffold agar konten tidak tertutup status bar
-        // dan tombol paling atas tetap dapat diklik.
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // Layar autentikasi dan splash menggambar latar sampai penuh termasuk
+        // area status bar, sedangkan layar lain memakai inset dari Scaffold.
+        val layarPenuh = route == Route.SPLASH || route == Route.LOGIN ||
+            route == Route.REGISTER || route == Route.ADMIN_LOGIN
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(if (layarPenuh) Modifier else Modifier.padding(padding))
+        ) {
         when (route) {
-            Route.SPLASH -> SplashScreen(onFinished = { route = Route.HOME })
+            Route.SPLASH -> SplashScreen(onFinished = { if (!isLoading) route = Route.HOME })
 
             Route.HOME -> HomeScreen(
                 destinations = destinations,
@@ -224,7 +254,8 @@ fun AppNavigation() {
                 onCategoryClick = { category -> selectedCategory = category; query = ""; route = Route.EXPLORE },
                 onFavoriteClick = { previousRoute = Route.HOME; selected = it; route = Route.DETAIL },
                 message = loadError,
-                isLoading = isLoading
+                isLoading = isLoading,
+                userName = currentUser?.name
             )
 
             Route.EXPLORE -> DestinationScreen(
@@ -287,7 +318,10 @@ fun AppNavigation() {
                     showMessage("Anda telah keluar")
                 },
                 onAdmin = { route = Route.ADMIN },
-                onManageUsers = { route = Route.MANAGE_USERS }
+                onManageUsers = { route = Route.MANAGE_USERS },
+                tripsCount = trips.size,
+                bookingsCount = bookings.size,
+                favoritesCount = favorites.size
             )
 
             Route.DETAIL -> {
@@ -310,12 +344,19 @@ fun AppNavigation() {
                                 authMessage = "Silakan login untuk menyimpan favorit"
                                 route = Route.LOGIN
                             } else scope.launch {
-                                runCatching { favoriteRepository.add(FavoriteRequest(destination.id)) }
+                                val sudahFavorit = favorites.any { it.id == destination.id }
+                                runCatching {
+                                    if (sudahFavorit) favoriteRepository.delete(destination.id)
+                                    else favoriteRepository.add(FavoriteRequest(destination.id))
+                                }
                                     .onSuccess {
                                         loadFavorites()
-                                        showMessage("${destination.name} ditambahkan ke favorit")
+                                        showMessage(
+                                            if (sudahFavorit) "${destination.name} dihapus dari favorit"
+                                            else "${destination.name} ditambahkan ke favorit"
+                                        )
                                     }
-                                    .onFailure { showMessage(it.message ?: "Gagal menambah favorit") }
+                                    .onFailure { showMessage(it.message ?: "Gagal mengubah favorit") }
                             }
                         }
                     )
@@ -426,13 +467,15 @@ fun AppNavigation() {
                     }
                 },
                 onConfirm = { booking ->
-                    scope.launch {
+                    if (booking.date.isNullOrBlank()) {
+                        showMessage("Tentukan tanggal perjalanan terlebih dahulu")
+                    } else scope.launch {
                         runCatching {
                             bookingRepository.update(
                                 booking.id,
                                 BookingRequest(
                                     booking.destinationId,
-                                    booking.date?.takeIf { it.isNotBlank() },
+                                    booking.date,
                                     "Pending",
                                     booking.totalPrice
                                 )
@@ -480,11 +523,19 @@ fun AppNavigation() {
                 onRegister = { name, email, password ->
                     scope.launch {
                         val result = registerRepository.register(name, email, password)
-                        authMessage = if (result.success) "Registrasi berhasil, silakan masuk" else result.message
-                        if (result.success) route = Route.LOGIN
+                        if (result.success) {
+                            // Sesi sudah disimpan RegisterRepository; langsung masuk sebagai pengguna baru.
+                            isLoggedIn = true
+                            currentUser = result.user
+                            authMessage = ""
+                            showMessage("Selamat datang di JelajahKu, ${result.user?.name ?: name}")
+                            route = Route.HOME
+                        } else {
+                            authMessage = result.message
+                        }
                     }
                 },
-                onLogin = { route = Route.LOGIN },
+                onLogin = { authMessage = ""; route = Route.LOGIN },
                 message = authMessage
             )
 
@@ -556,9 +607,13 @@ fun AppNavigation() {
             )
 
             Route.ADD_DESTINATION -> AddDestinationScreen(
-                onSave = { name, city, category ->
+                onSave = { name, city, category, description, price ->
                     scope.launch {
-                        runCatching { destinationRepository.create(DestinationRequest(name, city, category)) }
+                        runCatching {
+                            destinationRepository.create(
+                                DestinationRequest(name, city, category, description, price)
+                            )
+                        }
                             .onSuccess {
                                 loadDestinations()
                                 route = Route.MANAGE_DESTINATION
@@ -701,12 +756,12 @@ private fun DetailScreen(
         Spacer(Modifier.height(20.dp))
         Text(item.description.orEmpty())
         Spacer(Modifier.height(12.dp))
-        Text("Harga tiket mulai Rp${item.price}", style = MaterialTheme.typography.titleMedium)
+        Text("Harga tiket mulai ${com.example.jelajahku.ui.components.formatRupiah(item.price)}", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(20.dp))
         Button(onBooking, Modifier.fillMaxWidth()) { Text("Tambah ke Booking") }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onFavorite, Modifier.fillMaxWidth()) {
-            Text(if (isFavorite) "Sudah ada di favorit" else "Simpan ke Favorit")
+            Text(if (isFavorite) "Hapus dari Favorit" else "Simpan ke Favorit")
         }
     }
 }
